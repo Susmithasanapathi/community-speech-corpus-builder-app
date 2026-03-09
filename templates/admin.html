@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav>
+        <h3 style="margin: 0;">🎤 Speech Corpus Builder</h3>
+        <div>
+            <a href="/">Home</a>
+            <a href="/record">Record</a>
+            <a href="/admin">Admin Panel</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>📊 Admin Panel</h1>
+
+        <!-- Statistics Section -->
+        <div style="margin-bottom: 30px;">
+            <h2 style="text-align: left;">Corpus Statistics</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-number">{{ stats.total_recordings }}</div>
+                    <div class="stat-label">Total Recordings</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">{{ stats.unique_speakers }}</div>
+                    <div class="stat-label">Unique Speakers</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">{{ (stats.total_duration / 3600)|round(2) }}</div>
+                    <div class="stat-label">Total Hours</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Export -->
+        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+            <input type="text" id="searchInput" placeholder="Search by speaker name..." style="flex: 1; min-width: 200px;">
+            <a href="/export-csv"><button class="secondary">📥 Export as CSV</button></a>
+        </div>
+
+        <div id="messageDiv"></div>
+
+        <!-- Recordings Table -->
+        <div style="overflow-x: auto;">
+            <table id="recordingsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Speaker</th>
+                        <th>Language</th>
+                        <th>Sentence</th>
+                        <th>Duration</th>
+                        <th>Age</th>
+                        <th>Accent</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if data %}
+                        {% for row in data %}
+                        <tr data-speaker="{{ row[1] }}">
+                            <td>{{ row[0] }}</td>
+                            <td><strong>{{ row[1] }}</strong></td>
+                            <td>{{ row[8] if row|length > 8 else 'English' }}</td>
+                            <td>{{ row[2] }}</td>
+                            <td>
+                                {% if row[5] %}
+                                    {{ (row[5])|round(2) }}s
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ row[6] if row[6] else '—' }}</td>
+                            <td>{{ row[7] if row[7] else '—' }}</td>
+                            <td>
+                                {% if row[4] %}
+                                    {{ row[4][:10] }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="secondary" onclick="playAudio('{{ row[3] }}', '{{ row[0] }}')">🔊 Play</button>
+                                <a href="/download/{{ row[0] }}"><button class="success">⬇ Download</button></a>
+                                <button class="danger" onclick="deleteRecording({{ row[0] }})">🗑 Delete</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="9" style="text-align: center; padding: 20px;">
+                                No recordings yet. <a href="/record">Start recording</a>!
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Audio Player Modal -->
+        <div id="audioModal" style="display:none; margin-top: 30px; background: #f9f9f9; padding: 20px; border-radius: 10px;">
+            <h3>Now Playing</h3>
+            <audio id="modalAudio" controls style="width: 100%;"></audio>
+            <button onclick="closeAudio()" style="margin-top: 10px;">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('keyup', function() {
+            let searchTerm = this.value.toLowerCase();
+            let table = document.getElementById('recordingsTable');
+            let rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+            
+            for (let row of rows) {
+                let speaker = row.getAttribute('data-speaker').toLowerCase();
+                if (speaker.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+        });
+
+        // Play audio
+        function playAudio(filename, recordingId) {
+            const audioPath = '/recordings/' + filename;
+            document.getElementById('modalAudio').src = audioPath;
+            document.getElementById('audioModal').style.display = 'block';
+            document.getElementById('modalAudio').play();
+        }
+
+        // Close audio player
+        function closeAudio() {
+            document.getElementById('audioModal').style.display = 'none';
+            document.getElementById('modalAudio').pause();
+        }
+
+        // Delete recording
+        async function deleteRecording(recordId) {
+            if (!confirm('Are you sure you want to delete this recording?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/delete/${recordId}`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+                const messageDiv = document.getElementById('messageDiv');
+
+                if (result.success) {
+                    messageDiv.innerHTML = '<div class="message success">✅ ' + result.message + '</div>';
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1500);
+                } else {
+                    messageDiv.innerHTML = '<div class="message error">❌ ' + result.message + '</div>';
+                }
+            } catch (error) {
+                document.getElementById('messageDiv').innerHTML = '<div class="message error">❌ Error: ' + error.message + '</div>';
+            }
+        }
+    </script>
+</body>
+</html>

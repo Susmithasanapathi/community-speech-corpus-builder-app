@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech Corpus Builder</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav>
+        <h3 style="margin: 0;">🎤 Speech Corpus Builder</h3>
+        <div>
+            <a href="/">Home</a>
+            <a href="/record">Record</a>
+            <a href="/admin">Admin Panel</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>🎤 Community Speech Corpus Builder</h1>
+        <p style="text-align: center; font-size: 1.1em; color: #666; margin-bottom: 30px;">
+            Help us build a diverse speech dataset for AI research and development
+        </p>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-number">{{ stats.total_recordings }}</div>
+                <div class="stat-label">Total Recordings</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number">{{ stats.unique_speakers }}</div>
+                <div class="stat-label">Unique Speakers</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number">{{ stats.total_duration|round(1) }}</div>
+                <div class="stat-label">Hours Collected</div>
+            </div>
+        </div>
+
+        <!-- Language Selection Cards -->
+        <div style="margin-top: 50px;">
+            <h2>Choose Language</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px;">
+                <div class="card" style="text-align: center;">
+                    <h4>🇬🇧 English</h4>
+                    <a href="/record?language=English"><button class="success">Record</button></a>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <h4>भ Bhojpuri</h4>
+                    <a href="/record?language=Bhojpuri"><button class="success">Record</button></a>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <h4>मै Maithili</h4>
+                    <a href="/record?language=Maithili"><button class="success">Record</button></a>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <h4>कोंक Konkani</h4>
+                    <a href="/record?language=Konkani"><button class="success">Record</button></a>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <h4>ತುಳು Tulu</h4>
+                    <a href="/record?language=Tulu"><button class="success">Record</button></a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Information Section -->
+        <div style="margin-top: 50px; padding-top: 30px; border-top: 2px solid #e0e0e0;">
+            <h2>About This Project</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="card">
+                    <h3>✨ Why Participate?</h3>
+                    <ul style="text-align: left; margin-left: 20px;">
+                        <li>Help advance AI and machine learning research</li>
+                        <li>Contribute to a diverse, multilingual dataset</li>
+                        <li>Quick and easy participation (2-3 minutes)</li>
+                        <li>No signup required - just record and go</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>📋 How It Works</h3>
+                    <ol style="text-align: left; margin-left: 20px;">
+                        <li>Click "Start Recording"</li>
+                        <li>Choose your difficulty level</li>
+                        <li>Read the sentence out loud</li>
+                        <li>Submit your recording</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

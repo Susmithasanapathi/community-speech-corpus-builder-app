@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record Speech</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav>
+        <h3 style="margin: 0;">🎤 Speech Corpus Builder</h3>
+        <div>
+            <a href="/">Home</a>
+            <a href="/record">Record</a>
+            <a href="/admin">Admin Panel</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>🎙️ Record a Sentence</h1>
+        
+        <!-- Language Selector -->
+        <div class="form-group">
+            <label>Select Language:</label>
+            <div class="difficulty-selector">
+                <a href="/record?language=English&difficulty=Easy"><button class="difficulty-btn" onclick="return false;">🇬🇧 English</button></a>
+                <a href="/record?language=Bhojpuri&difficulty=Easy"><button class="difficulty-btn" onclick="return false;">भ Bhojpuri</button></a>
+                <a href="/record?language=Maithili&difficulty=Easy"><button class="difficulty-btn" onclick="return false;">मै Maithili</button></a>
+                <a href="/record?language=Konkani&difficulty=Easy"><button class="difficulty-btn" onclick="return false;">कोंक Konkani</button></a>
+                <a href="/record?language=Tulu&difficulty=Easy"><button class="difficulty-btn" onclick="return false;">ತುಳು Tulu</button></a>
+            </div>
+            <p style="text-align: center; color: #666; font-size: 0.9em;">Current: <strong>{{ language }}</strong></p>
+        </div>
+
+        <!-- Difficulty Selector -->
+        <div class="form-group">
+            <label>Select Difficulty Level:</label>
+            <div class="difficulty-selector">
+                <a href="/record?language={{ language }}&difficulty=Easy"><button class="difficulty-btn" onclick="return false;">Easy</button></a>
+                <a href="/record?language={{ language }}&difficulty=Medium"><button class="difficulty-btn" onclick="return false;">Medium</button></a>
+                <a href="/record?language={{ language }}&difficulty=Hard"><button class="difficulty-btn" onclick="return false;">Hard</button></a>
+            </div>
+            <p style="text-align: center; color: #666; font-size: 0.9em;">Current: <strong>{{ difficulty }}</strong></p>
+        </div>
+
+        <!-- Sentence Display -->
+        <div class="sentence-box">
+            <p style="margin-bottom: 10px; opacity: 0.9;">Please read this sentence:</p>
+            <p style="font-size: 1.5em;">{{sentence}}</p>
+        </div>
+
+        <!-- Recording Controls -->
+        <div class="audio-controls">
+            <div class="recording-timer" id="timer">0:00</div>
+            <div style="text-align: center;">
+                <button type="button" onclick="startRecording()" id="startBtn" class="success">
+                    🔴 START RECORDING
+                </button>
+                <button type="button" onclick="stopRecording()" id="stopBtn" class="danger" style="display:none;">
+                    ⏹ STOP RECORDING
+                </button>
+            </div>
+            <p style="text-align: center; color: #666; margin-top: 15px; font-size: 0.9em;">
+                Click START to begin recording. Read the sentence clearly and naturally.
+            </p>
+        </div>
+
+        <!-- Playback Section -->
+        <div id="playbackSection" style="display:none; background: #f9f9f9; padding: 20px; border-radius: 10px; margin: 20px 0;">
+            <h3>Preview Your Recording</h3>
+            <audio id="audioPlayback" controls style="width: 100%; margin: 15px 0;"></audio>
+            <p style="text-align: center; color: #666; font-size: 0.9em;">Listen to your recording before uploading</p>
+        </div>
+
+        <!-- Speaker Information Form -->
+        <form id="uploadForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="name">Your Name *</label>
+                    <input type="text" id="name" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="age">Age (Optional)</label>
+                    <select id="age">
+                        <option value="">Select Age</option>
+                        <option value="18-25">18-25</option>
+                        <option value="26-35">26-35</option>
+                        <option value="36-45">36-45</option>
+                        <option value="46-55">46-55</option>
+                        <option value="56-65">56-65</option>
+                        <option value="65+">65+</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="accent">Accent/Dialect (Optional)</label>
+                <input type="text" id="accent" placeholder="e.g., American English, British English, etc.">
+            </div>
+
+            <div style="margin-top: 30px;">
+                <button type="submit" class="success" style="width: 100%; padding: 15px; font-size: 1.1em;">
+                    ✅ UPLOAD RECORDING
+                </button>
+            </div>
+        </form>
+
+        <div id="messageDiv" style="margin-top: 20px;"></div>
+    </div>
+
+    <script>
+        let recorder;
+        let audioStream;
+        let recordingStartTime;
+        let timerInterval;
+        let audioBlob = null;
+
+        function startRecording() {
+            navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(stream => {
+                audioStream = stream;
+                recorder = new MediaRecorder(stream);
+                recordingStartTime = Date.now();
+                
+                let chunks = [];
+
+                recorder.ondataavailable = e => {
+                    chunks.push(e.data);
+                };
+
+                recorder.onstop = e => {
+                    audioBlob = new Blob(chunks, { type: 'audio/wav' });
+                    let audioURL = URL.createObjectURL(audioBlob);
+                    
+                    // Show playback
+                    document.getElementById('audioPlayback').src = audioURL;
+                    document.getElementById('playbackSection').style.display = 'block';
+                };
+
+                recorder.start();
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'inline-block';
+                
+                // Start timer
+                timerInterval = setInterval(() => {
+                    let elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+                    let minutes = Math.floor(elapsed / 60);
+                    let seconds = elapsed % 60;
+                    document.getElementById('timer').textContent = minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+                }, 100);
+            })
+            .catch(err => {
+                alert('Microphone access denied. Please allow microphone access and try again.');
+                console.error('Microphone error:', err);
+            });
+        }
+
+        function stopRecording() {
+            if (recorder) {
+                recorder.stop();
+            }
+            if (audioStream) {
+                audioStream.getTracks()[0].stop();
+            }
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            document.getElementById('startBtn').style.display = 'inline-block';
+            document.getElementById('stopBtn').style.display = 'none';
+        }
+
+        // Handle form submission
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            let messageDiv = document.getElementById('messageDiv');
+            messageDiv.innerHTML = '';
+            
+            if (!audioBlob) {
+                messageDiv.innerHTML = '<div class="message error">❌ Please record audio before uploading</div>';
+                return;
+            }
+
+            try {
+                let formData = new FormData();
+                formData.append('name', document.getElementById('name').value);
+                formData.append('age', document.getElementById('age').value);
+                formData.append('accent', document.getElementById('accent').value);
+                formData.append('language', '{{ language }}');
+                formData.append('sentence', '{{sentence}}');
+                formData.append('audio', audioBlob, 'recording.wav');
+                
+                messageDiv.innerHTML = '<div class="message info">Uploading...</div>';
+                
+                let response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                let result = await response.json();
+                console.log('Server response:', result);
+                
+                if (result.success) {
+                    messageDiv.innerHTML = '<div class="message success">✅ ' + result.message + ' Redirecting in 2 seconds...</div>';
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 2000);
+                } else {
+                    messageDiv.innerHTML = '<div class="message error">❌ ' + result.message + '</div>';
+                }
+            } catch (error) {
+                console.error('Upload error:', error);
+                messageDiv.innerHTML = '<div class="message error">❌ Error uploading: ' + error.message + '</div>';
+            }
+        });
+    </script>
+</body>
+</html>
